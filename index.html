@@ -3,26 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#0b0c12">
+<meta name="theme-color" content="#efede8">
 <meta name="robots" content="noindex,nofollow">
 <title>智能客服小問答</title>
 <script>
   (function () {
-    var THEME_COLORS = { current: "#0b0c12", warm: "#f6f5f2", acid: "#111211", teal: "#f7f9fa" };
-    var t = "current";
-    try { t = new URLSearchParams(location.search).get("theme") || "current"; } catch (e) {}
-    if (!THEME_COLORS[t]) t = "current";
+    var THEME_COLORS = { current: "#0b0c12", warm: "#efede8", acid: "#111211", teal: "#f7f9fa" };
+    var t = "warm";
+    try { t = new URLSearchParams(location.search).get("theme") || "warm"; } catch (e) {}
+    if (!THEME_COLORS[t]) t = "warm";
     document.documentElement.setAttribute("data-theme", t);
     document.querySelector('meta[name="theme-color"]').setAttribute("content", THEME_COLORS[t]);
   })();
 </script>
 <style>
   :root {
+    --card-shadow: none;
     --radius: 22px;
     --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", system-ui, sans-serif;
   }
-  :root, html[data-theme="current"] {
+  html[data-theme="current"] {
     color-scheme: dark;
     --bg: #0b0c12;
     --bg-2: #12141d;
@@ -62,13 +63,13 @@
     --card-glow: radial-gradient(circle, rgba(140, 140, 255, 0.22), transparent 70%);
     --texture: none;
   }
-  html[data-theme="warm"] {
+  :root, html[data-theme="warm"] {
     color-scheme: light;
-    --bg: #f6f5f2;
-    --bg-2: #efede8;
+    --bg: #efede8;
+    --bg-2: #e8e5df;
     --surface: #ffffff;
-    --surface-2: #efede9;
-    --line: rgba(31, 29, 26, 0.09);
+    --surface-2: #e7e4de;
+    --line: rgba(31, 29, 26, 0.11);
     --line-strong: rgba(31, 29, 26, 0.16);
     --ck-border: rgba(31, 29, 26, 0.3);
     --track: rgba(31, 29, 26, 0.08);
@@ -86,9 +87,9 @@
     --user-ink: #ffffff;
     --user-shadow: none;
     --btn-shadow: 0 6px 16px rgba(200, 65, 26, 0.18);
-    --header-bg: rgba(246, 245, 242, 0.94);
-    --composer-bg: rgba(246, 245, 242, 0.96);
-    --frame-bg: #f6f5f2;
+    --header-bg: rgba(239, 237, 232, 0.94);
+    --composer-bg: rgba(239, 237, 232, 0.96);
+    --frame-bg: #efede8;
     --frame-shadow: 0 24px 60px rgba(31, 29, 26, 0.12);
     --avatar-bg: #c8411a;
     --avatar-ink: #ffffff;
@@ -100,7 +101,8 @@
     --glow-1: none;
     --glow-2: none;
     --card-glow: none;
-    --texture: radial-gradient(rgba(31, 29, 26, 0.05) 1px, transparent 1.2px) 0 0 / 16px 16px;
+    --texture: none;
+    --card-shadow: 0 1px 2px rgba(31, 29, 26, 0.06), 0 2px 8px rgba(31, 29, 26, 0.04);
   }
   html[data-theme="acid"] {
     color-scheme: dark;
@@ -278,7 +280,7 @@
     max-width: 84%; padding: 11px 15px; border-radius: var(--radius);
     font-size: 16.5px; line-height: 1.6; word-break: break-word; overflow-wrap: anywhere;
   }
-  .row.w .bubble { background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 8px; }
+  .row.w .bubble { background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 8px; box-shadow: var(--card-shadow); }
   .row.me .bubble {
     background: var(--user-bg); color: var(--user-ink); font-weight: 500;
     border-bottom-right-radius: 8px;
@@ -300,6 +302,7 @@
   .card {
     width: 100%; max-width: 100%; background: var(--surface); border: 1px solid var(--line);
     border-radius: 24px; padding: 16px; position: relative; overflow: hidden;
+    box-shadow: var(--card-shadow);
   }
   .card-glow::before {
     content: ""; position: absolute; width: 260px; height: 260px; right: -90px; top: -120px;
@@ -326,7 +329,7 @@
   .nots { display: flex; flex-direction: column; gap: 10px; width: 100%; }
   .not {
     display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line);
-    border-radius: 20px; padding: 14px 15px;
+    border-radius: 20px; padding: 14px 15px; box-shadow: var(--card-shadow);
     opacity: 0; transform: translate3d(-18px, 0, 0); transition: opacity 0.5s var(--ease), transform 0.5s var(--ease);
   }
   .not.on { opacity: 1; transform: none; }
