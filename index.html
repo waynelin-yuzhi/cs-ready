@@ -260,10 +260,12 @@
   .todo { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
   .todo li { display: flex; gap: 12px; align-items: flex-start; opacity: 0; transform: translate3d(0, 8px, 0); transition: opacity 0.45s var(--ease), transform 0.45s var(--ease); }
   .todo li.on { opacity: 1; transform: none; }
-  .todo .box { width: 26px; height: 26px; border-radius: 9px; flex: none; margin-top: 1px; border: 1.5px solid rgba(140, 140, 255, 0.5); display: grid; place-items: center; transition: background 0.3s, border-color 0.3s; }
-  .todo .box path { stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset 0.4s var(--ease) 0.15s; }
-  .todo li.on .box { background: var(--accent); border-color: var(--accent); }
-  .todo li.on .box path { stroke-dashoffset: 0; }
+  .todo .box { width: 22px; height: 22px; border-radius: 7px; flex: none; margin-top: 3px; border: 2px solid rgba(140, 140, 255, 0.6); }
+  .todo li.extra[hidden] { display: none; }
+  .todo-sub { margin: -4px 0 12px; font-size: 15px; color: var(--muted); }
+  .todo-all { margin: 0; font-size: 16px; }
+  .more-btn { margin-top: 12px; width: 100%; min-height: 44px; border-radius: 14px; cursor: pointer; background: transparent; border: 1px dashed rgba(140, 140, 255, 0.45); color: var(--accent); font-size: 15.5px; font-weight: 600; }
+  .more-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   .todo b { display: block; font-size: 16px; font-weight: 650; }
   .todo span { display: block; font-size: 15.5px; color: var(--muted); line-height: 1.55; }
   .note { margin-top: 16px; padding: 13px 15px; border-radius: 18px; background: var(--accent-soft); border: 1px solid rgba(140, 140, 255, 0.25); font-size: 16px; display: flex; gap: 10px; }
@@ -625,11 +627,14 @@
       return '<span class="' + (i === level.pos ? "on" : "") + '">' + t + "</span>";
     }).join("");
 
+    var TODO_VISIBLE = 3;
     var todoHtml = missing.length
-      ? '<ul class="todo">' + missing.map(function (m) {
-          return '<li><div class="box" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0c0d18" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><b>' + esc(m) + "</b><span>" + esc(ASSET_TIPS[m]) + "</span></div></li>";
-        }).join("") + "</ul>"
-      : '<ul class="todo"><li><div class="box" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0c0d18" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><span style="color:var(--text)">資料你都有了，接下來是把它整理成 AI 讀得懂的樣子。</span></div></li></ul>';
+      ? '<p class="todo-sub">這些是你還沒有的，建議先準備</p><ul class="todo">' + missing.map(function (m, i) {
+          var extra = i >= TODO_VISIBLE;
+          return '<li' + (extra ? ' class="extra" hidden' : "") + '><div class="box" aria-hidden="true"></div><div><b>' + esc(m) + "</b><span>" + esc(ASSET_TIPS[m]) + "</span></div></li>";
+        }).join("") + "</ul>" +
+        (missing.length > TODO_VISIBLE ? '<button class="more-btn" id="moreBtn" type="button" aria-expanded="false">再看 ' + (missing.length - TODO_VISIBLE) + " 項</button>" : "")
+      : '<p class="todo-all">資料你都有了，接下來是把它整理成 AI 讀得懂的樣子。</p>';
 
     var reminder = answers.q10 === "全部自動回"
       ? "建議還是從 AI 擬稿、你點頭開始。先看它寫得對不對，再一類一類放手。"
@@ -652,12 +657,22 @@
 
     card.querySelector("#copyBtn").addEventListener("click", function () { copySummary(answers, card); });
     card.querySelector("#redoBtn").addEventListener("click", restart);
+    var moreBtn = card.querySelector("#moreBtn");
+    if (moreBtn) moreBtn.addEventListener("click", async function () {
+      var extras = card.querySelectorAll(".todo li.extra");
+      moreBtn.remove();
+      extras.forEach(function (li) { li.hidden = false; });
+      for (var j = 0; j < extras.length; j++) {
+        await sleep(j ? 160 : 30);
+        extras[j].classList.add("on");
+      }
+    });
 
     var row = addRow("w", card, instant);
     var arc = card.querySelector(".arc-fill");
     var needle = card.querySelector(".needle");
     var fades = card.querySelectorAll(".r-fade");
-    var todos = card.querySelectorAll(".todo li");
+    var todos = card.querySelectorAll(".todo li:not(.extra)");
     var angle = [-58, 0, 58][level.pos];
     var frac = [0.18, 0.5, 0.82][level.pos];
     function finalState() {
