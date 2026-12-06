@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0b0c12">
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex,nofollow">
 <title>智能客服小問答</title>
 <style>
   :root {
@@ -292,12 +292,12 @@
     <div class="top-row">
       <div class="avatar" aria-hidden="true">W</div>
       <div class="who"><b>Wayne</b><span id="status">智能客服小問答</span></div>
-      <div class="progress-num" aria-live="polite"><strong id="pNow">0</strong>／<span id="pAll">12</span></div>
+      <div class="progress-num" aria-live="polite"><strong id="pNow">0</strong>／<span id="pAll">13</span></div>
       <button class="icon-btn" id="restartTop" type="button" aria-label="重新開始" title="重新開始">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
       </button>
     </div>
-    <div class="bar" role="progressbar" aria-label="進度" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0" id="bar"><i id="barFill"></i></div>
+    <div class="bar" role="progressbar" aria-label="進度" aria-valuemin="0" aria-valuemax="13" aria-valuenow="0" id="bar"><i id="barFill"></i></div>
   </header>
   <main class="log" id="log" aria-live="polite"></main>
   <footer class="composer" id="composer"></footer>
@@ -307,7 +307,7 @@
 (function () {
   "use strict";
 
-  var STORE_KEY = "cs-ready.v1";
+  var STORE_KEY = "cs-ready.v2";
   var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   var ICON = {
@@ -390,13 +390,15 @@
     var level = LEVELS[computeReadiness(answers)];
     var assets = assetsOf(answers);
     var missing = missingAssets(answers);
-    var name = cleanText(answers.q12, 20);
+    var name = cleanText(answers.name, 20);
     var story = cleanText(answers.q7, 120);
     var lines = [
       "【智能客服小問答】",
       "稱呼：" + (name || "未填"),
       "行業：" + industryOf(answers, false),
       "誰在回：" + (answers.q2 || "未填") + "｜每天：" + (answers.q3 || "未填"),
+      "一天花：" + (answers.time || "未填") + (MONTHLY_HOURS[answers.time] ? "（一個月大約" + spaced(MONTHLY_HOURS[answers.time]) + "）" : ""),
+      "目前花費：" + (answers.spend || "未填"),
       "管道：" + join(answers.q4),
       "最常被問：" + join(answers.q5),
       "最常漏：" + join(answers.q6)
@@ -405,7 +407,6 @@
     lines.push("手上有的資料：" + (assets.length ? assets.join("、") : ASSET_NONE));
     lines.push("要本人點頭：" + join(answers.q9));
     lines.push("希望 AI 做到：" + (answers.q10 || "未填"));
-    if (answers.q11) lines.push("覺得每月值：" + answers.q11);
     lines.push("準備度：" + level.label);
     lines.push("還缺：" + (missing.length ? missing.join("、") : "都有了"));
     return lines.join("\n");
@@ -414,6 +415,17 @@
   function shareUrl(answers) {
     return "https://line.me/R/share?text=" + encodeURIComponent(buildSummary(answers));
   }
+
+  var MONTHLY_HOURS = {
+    "不到 30 分鐘": "不到 15 小時",
+    "30 分鐘到 1 小時": "15 到 30 小時",
+    "1 到 2 小時": "30 到 60 小時",
+    "2 小時以上": "60 小時以上"
+  };
+
+  function spaced(x) { return /^\d/.test(x || "") ? " " + x : (x || ""); }
+
+  function nameOf(answers) { return cleanText(answers && answers.name, 20); }
 
   var WHO_SHORT = {
     "我自己": "自己回訊息",
@@ -425,6 +437,7 @@
   function situationLines(answers) {
     return [
       industryOf(answers, true) + "，" + (WHO_SHORT[answers.q2] || answers.q2) + "，一天 " + (answers.q3 || ""),
+      "回訊息一天" + spaced(answers.time) + "，一個月大約" + spaced(MONTHLY_HOURS[answers.time]),
       "最常被問：" + join(answers.q5),
       "最容易漏：" + join(answers.q6)
     ];
@@ -446,13 +459,17 @@
       ack: function (v) { return v.indexOf(ASSET_NONE) !== -1 ? "沒關係，大部分人都是從這裡開始。" : (v.length >= 4 ? "底子不錯。" : null); } },
     q9: { type: "multi", text: "哪些事一定要你本人點頭才能回？", hint: "可以複選", exclusive: "都可以先回", options: ["價格與折扣", "客訴與退款", "約時間", "超出平常服務範圍的要求", "都可以先回"] },
     q10: { type: "single", text: "你希望 AI 做到哪一步？", options: ["只幫我擬稿，我自己送", "簡單的自動回，其他我來", "全部自動回"] },
-    q11: { type: "single", text: "如果有工具能解決這些問題，你覺得每個月值多少？", hint: "選填，可以跳過", skippable: true, options: ["1,000 元以下", "1,000 到 3,000 元", "3,000 到 8,000 元", "8,000 元以上", "還不知道"] },
-    q12: { type: "text", text: "怎麼稱呼你？（傳給 Wayne 時會帶上）", placeholder: "你的稱呼", max: 20, skippable: true }
+    name: { type: "text", text: "怎麼稱呼你？", placeholder: "你的稱呼", max: 20, skippable: true,
+      ack: function (v) { var n = cleanText(v, 20); return n ? n + "你好。" : null; } },
+    time: { type: "single", text: "現在回客人訊息，一天大概花你多少時間？", options: ["不到 30 分鐘", "30 分鐘到 1 小時", "1 到 2 小時", "2 小時以上"],
+      ack: function (v) { return (v === "1 到 2 小時" || v === "2 小時以上") ? "一個月下來是不少時間。" : null; } },
+    spend: { type: "single", text: "現在有沒有為了回訊息花錢？", options: ["沒有，都自己來", "有請人幫忙回", "有付費用工具或系統", "兩種都有"] }
   };
-  var Q_IDS = ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "q10", "q11", "q12"];
+  var Q_IDS = ["name", "q1", "q2", "q3", "time", "spend", "q4", "q5", "q6", "q7", "q8", "q9", "q10"];
 
   var STEPS = [
     { t: "say", text: "嗨，我是 Wayne。" },
+    { t: "q", id: "name" },
     { t: "say", text: "最近很多朋友問我，我們公司的智能客服是怎麼做的。" },
     { t: "say", text: "我做了這個小問答。大概五分鐘，幫你看看自己現在適不適合開始，還有要先準備什麼。" },
     { t: "go", id: "_start", label: "好，開始" },
@@ -463,8 +480,8 @@
     { t: "nots" },
     { t: "go", id: "_nots", label: "了解，來回答問題" }
   ];
-  Q_IDS.forEach(function (id) { STEPS.push({ t: "q", id: id }); });
-  STEPS.push({ t: "say", text: "好了，我幫你整理一下。" });
+  Q_IDS.slice(1).forEach(function (id) { STEPS.push({ t: "q", id: id }); });
+  STEPS.push({ t: "say", text: function () { var n = nameOf(state.answers); return n ? n + "，我幫你整理一下。" : "好了，我幫你整理一下。"; } });
   STEPS.push({ t: "result" });
   STEPS.push({ t: "say", text: "傳給我之後，我看過再跟你聊，會比從頭講有效率。", noScroll: true });
   STEPS.push({ t: "end" });
@@ -891,10 +908,12 @@
     return q && q.ack ? q.ack(state.answers[step.id]) : null;
   }
 
+  function sayText(s) { return typeof s.text === "function" ? s.text() : s.text; }
+
   function replay(upto) {
     for (var i = 0; i < upto; i++) {
       var s = STEPS[i];
-      if (s.t === "say") wayneBubble(s.text, true);
+      if (s.t === "say") wayneBubble(sayText(s), true);
       else if (s.t === "flow") flowCard(true);
       else if (s.t === "nots") notsCard(true);
       else if (s.t === "go") renderAnswered(s, true);
@@ -908,7 +927,8 @@
     while (token === runToken && state.pos < STEPS.length) {
       var s = STEPS[state.pos];
       if (s.t === "say") {
-        var ok = await typeThen(function () { wayneBubble(s.text); if (!s.noScroll) scrollToEnd(); }, s.text.length, token);
+        var txt = sayText(s);
+        var ok = await typeThen(function () { wayneBubble(txt); if (!s.noScroll) scrollToEnd(); }, txt.length, token);
         if (!ok) return;
         await sleep(220);
       } else if (s.t === "flow") {
@@ -997,6 +1017,9 @@
     shareUrl: shareUrl,
     assetsOf: assetsOf,
     missingAssets: missingAssets,
+    situationLines: situationLines,
+    MONTHLY_HOURS: MONTHLY_HOURS,
+    STEPS: STEPS,
     QUESTIONS: QUESTIONS
   };
 
