@@ -110,6 +110,7 @@
     <p class="muted" style="margin:0">這個帳號不能看這一頁。</p>
   </section>
 
+  <section class="card err small" id="warn" role="alert" hidden></section>
   <div id="listView" hidden>
     <section class="card" id="stats"></section>
     <section class="card"><h2>回覆列表</h2><div class="list" id="list"></div><div class="msg" id="listMsg" role="status"></div></section>
@@ -133,9 +134,12 @@
   if (!window.supabase || CFG.anonKey.indexOf("_HERE") !== -1) { $("topMsg").textContent = "頁面設定還沒完成。"; return; }
   var sb = window.supabase.createClient(CFG.supabaseUrl, CFG.anonKey);
   var cache = { items: [] };
+  var flash = "";
+  var NOTIFY_ISSUE = { pending: 1, sending: 1, failed: 1, no_target: 1 };
+  var ISSUE_LABEL = { salt_missing: "沒設來源雜湊的鹽（寫入口會拒收）", owner_list_missing: "沒設老闆名單（通知沒有對象）", tenant_not_set: "沒設通知用的租戶", tenant_not_found: "找不到通知用的租戶", tenant_query_failed: "查租戶失敗", ai_model_missing: "沒設 AI 模型", ai_key_missing: "沒設 AI 金鑰", health_check_failed: "健康檢查失敗" };
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
-  function show(id) { ["gate", "denied", "listView", "detailView"].forEach(function (k) { $(k).hidden = k !== id; }); $("back").hidden = id !== "detailView"; $("leave").hidden = id === "gate"; }
+  function show(id) { ["gate", "denied", "listView", "detailView"].forEach(function (k) { $(k).hidden = k !== id; }); $("back").hidden = id !== "detailView"; $("leave").hidden = id === "gate"; if (id === "gate" || id === "denied") $("warn").hidden = true; }
   function fmt(ts) { if (!ts) return ""; var d = new Date(ts); if (isNaN(d)) return ""; var p = function (x) { return (x < 10 ? "0" : "") + x; }; return (d.getMonth() + 1) + "/" + d.getDate() + " " + p(d.getHours()) + ":" + p(d.getMinutes()); }
   function busy(btn, on, label) { if (on) { btn.dataset.t = btn.textContent; btn.textContent = label; btn.disabled = true; } else { btn.textContent = btn.dataset.t || btn.textContent; btn.disabled = false; } }
 
@@ -172,11 +176,20 @@
     var k = el("div", "kpis");
     var a = el("div", "kpi"); a.appendChild(el("b", null, String(s.total))); a.appendChild(el("span", null, "總份數")); k.appendChild(a);
     var b = el("div", "kpi"); b.appendChild(el("b", null, s.total ? Math.round(s.payingRatio * 100) + "%" : "-")); b.appendChild(el("span", null, "已在花錢（" + s.payingCount + " 份）")); k.appendChild(b);
+    var c3 = el("div", "kpi"); var nb = el("b", s.notifyIssue ? "err" : null, String(s.notifyIssue || 0)); c3.appendChild(nb); c3.appendChild(el("span", null, "通知異常")); k.appendChild(c3);
+    var c4 = el("div", "kpi"); c4.appendChild(el("b", null, String(s.notifySkipped || 0))); c4.appendChild(el("span", null, "沒排通知（手機或開關）")); k.appendChild(c4);
     c.appendChild(k);
     bars(c, "準備度", READY_ORDER.map(function (x) { return { k: x[1], n: (s.readiness || {})[x[0]] || 0 }; }), s.total);
-    bars(c, "每天花的時間", s.time || [], s.total);
+    bars(c, "每天花的時間", (s.time || []).slice(0, 8), s.total);
     bars(c, "行業", (s.industry || []).slice(0, 8), s.total);
     bars(c, "最常見的痛點（AI 判讀）", (s.pain || []).slice(0, 5), (s.pain || []).reduce(function (n, r) { return n + r.n; }, 0));
+  }
+  function renderWarn(j) {
+    var w = $("warn"); w.innerHTML = "";
+    var lines = (j.issues || []).map(function (k) { return ISSUE_LABEL[k] || k; });
+    if (j.enabled === false) lines.unshift("寫入口開關還關著，目前不收新回答");
+    lines.forEach(function (t) { w.appendChild(el("div", null, t)); });
+    w.hidden = !lines.length;
   }
   function renderList(items) {
     var box = $("list"); box.innerHTML = "";
@@ -186,7 +199,7 @@
       row.appendChild(el("span", "dot"));
       var m = el("span", "main");
       m.appendChild(el("b", null, (it.name || "未留稱呼") + "・" + it.industry));
-      m.appendChild(el("span", "meta", fmt(it.createdAt) + "・" + it.readinessLabel + (it.ai === "failed" || it.ai === "stale" ? "・判讀失敗" : "") + (it.notify === "failed" ? "・通知失敗" : "")));
+      m.appendChild(el("span", "meta", fmt(it.createdAt) + "・" + it.readinessLabel + (it.ai === "failed" || it.ai === "stale" ? "・判讀失敗" : "") + (NOTIFY_ISSUE[it.notify] ? "・通知異常" : (it.notify === "skipped" ? "・沒排通知" : ""))));
       row.appendChild(m);
       row.appendChild(el("span", "pill" + (it.priority === "high" ? " high" : ""), it.priorityLabel));
       row.addEventListener("click", function () { location.hash = "id=" + it.id; });
@@ -196,8 +209,9 @@
   function loadList() {
     $("topMsg").textContent = "載入中…";
     return call({ op: "list" }).then(function (j) {
-      $("topMsg").textContent = "";
+      $("topMsg").textContent = flash; flash = "";
       if (!j.ok) { $("topMsg").textContent = "讀取失敗，請稍後再試。"; return; }
+      renderWarn(j);
       cache.items = j.items || [];
       renderStats(j.stats || { total: 0 });
       renderList(cache.items);
@@ -260,7 +274,7 @@
     v.appendChild(an);
 
     var nt = section("通知");
-    nt.appendChild(el("p", null, (NOTIFY_LABEL[it.notify] || it.notify) + (it.notifyDetail ? "（" + it.notifyDetail + "）" : "") + (it.notifiedAt ? "・" + fmt(it.notifiedAt) : "")));
+    nt.appendChild(el("p", null, (NOTIFY_ISSUE[it.notify] ? "通知異常：" : "") + (NOTIFY_LABEL[it.notify] || it.notify) + (it.notifyDetail ? "（" + it.notifyDetail + "）" : "") + (it.notifiedAt ? "・" + fmt(it.notifiedAt) : "")));
     (it.push || []).forEach(function (p) { nt.appendChild(el("p", "muted small", "推播：" + p.label + (p.reason ? "（" + p.reason + "）" : "") + (p.error ? "・" + p.error : "") + (p.sentAt ? "・" + fmt(p.sentAt) : ""))); });
     v.appendChild(nt);
 
@@ -285,7 +299,7 @@
     dc.addEventListener("click", function () { d1.hidden = false; confirmBox.hidden = true; });
     d2.addEventListener("click", function () {
       busy(d2, true, "刪除中");
-      call({ op: "delete", id: it.id, confirm: it.id }).then(function (j) { if (j.ok) { location.hash = ""; } else { busy(d2, false); delMsg.textContent = "沒刪成功，請再試一次。"; } })
+      call({ op: "delete", id: it.id, confirm: it.id }).then(function (j) { if (j.ok) { if (j.pushRowsCleared === false) flash = "回答已刪除，但通知紀錄沒清掉。"; if (location.hash) location.hash = ""; else loadList(); } else { busy(d2, false); delMsg.textContent = "沒刪成功，請再試一次。"; } })
         .catch(function (e) { busy(d2, false); if (!onAuthErr(e)) delMsg.textContent = "連不上，請稍後再試。"; });
     });
     del.appendChild(d1); del.appendChild(confirmBox); del.appendChild(delMsg);
