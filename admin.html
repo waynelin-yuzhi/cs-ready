@@ -311,7 +311,7 @@
     $("topMsg").textContent = "載入中…";
     return call({ op: "get", id: id }).then(function (j) {
       $("topMsg").textContent = "";
-      if (!j.ok) { $("topMsg").textContent = j.error === "not_found" ? "這份已經不在了。" : "讀取失敗，請稍後再試。"; loadList(); return; }
+      if (!j.ok) { flash = j.error === "not_found" ? "這份已經不在了。" : "讀取失敗，請稍後再試。"; loadList(); return; }
       renderDetail(j.item);
     }).catch(function (e) { if (!onAuthErr(e)) $("topMsg").textContent = "連不上，請稍後再試。"; });
   }
