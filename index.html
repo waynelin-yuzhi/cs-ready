@@ -287,6 +287,8 @@
     box-shadow: var(--user-shadow);
   }
   .bubble.skip { background: var(--surface-2); color: var(--muted); box-shadow: none; font-weight: 400; }
+  .bubble-note { max-width: 84%; padding: 0 4px; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+  .hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 
   .enter { animation: rise 0.42s var(--ease) both; }
   .row.me.enter { animation-name: rise-me; }
@@ -492,12 +494,17 @@
   <main class="log" id="log" aria-live="polite"></main>
   <footer class="composer" id="composer"></footer>
 </div>
+<div class="hp" aria-hidden="true"><label for="hpWebsite">Website</label><input type="text" id="hpWebsite" name="website" tabindex="-1" autocomplete="off"></div>
 
 <script>
 (function () {
   "use strict";
 
-  var STORE_KEY = "cs-ready.v3";
+  var STORE_KEY = "cs-ready.v4";
+  var INTAKE_URL = "https://ytlakkxrbookftluulbo.supabase.co/functions/v1/csready?action=submit";
+  var INTAKE_KEYS = ["name", "q1", "q2", "q3", "time", "spend", "q4", "q5", "q6", "q7", "q8", "q9", "q10", "why"];
+  var INTAKE_TIMEOUT_MS = 10000;
+  var PRIVACY_NOTE = "你的回答會存下來，只有 Wayne 看得到。";
   var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   var ICON = {
@@ -664,6 +671,7 @@
 
   var STEPS = [
     { t: "say", text: "嗨，我是 Wayne。" },
+    { t: "note", text: PRIVACY_NOTE },
     { t: "q", id: "name" },
     { t: "say", text: "最近很多朋友問我，我們公司的智能客服是怎麼做的。" },
     { t: "say", text: "我做了這個小問答。大概五分鐘，幫你看看自己現在適不適合開始，還有要先準備什麼。" },
@@ -732,6 +740,9 @@
 
   function wayneBubble(text, instant) {
     return addRow("w", el("div", "bubble", esc(text)), instant);
+  }
+  function noteBubble(text, instant) {
+    return addRow("w", el("div", "bubble-note", esc(text)), instant);
   }
   function userBubble(text, skipped, instant) {
     var row = addRow("me", el("div", "bubble" + (skipped ? " skip" : ""), esc(text)), instant);
@@ -941,6 +952,37 @@
     })();
   }
 
+  function intakePayload(answers) {
+    var out = {};
+    INTAKE_KEYS.forEach(function (k) {
+      var v = answers[k];
+      if (v === undefined || v === null || v === "") return;
+      out[k] = v;
+    });
+    var hp = document.getElementById("hpWebsite");
+    return { v: 1, answers: out, summary: buildSummary(answers), website: hp ? hp.value : "" };
+  }
+
+  // 每次作答只送一次：先記已送再發，失敗不重試，任何錯誤都不影響頁面。
+  function sendIntake(answers) {
+    if (state.sent) return;
+    state.sent = true;
+    save();
+    try {
+      var body = JSON.stringify(intakePayload(answers));
+      var ctrl = window.AbortController ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, INTAKE_TIMEOUT_MS) : null;
+      fetch(INTAKE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: body,
+        credentials: "omit",
+        keepalive: true,
+        signal: ctrl ? ctrl.signal : undefined
+      }).then(function () {}, function () {}).then(function () { if (timer) clearTimeout(timer); });
+    } catch (e) {}
+  }
+
   function copySummary(answers, card) {
     var text = buildSummary(answers);
     var label = card.querySelector("#copyBtn span");
@@ -1134,11 +1176,12 @@
     for (var i = 0; i < upto; i++) {
       var s = STEPS[i];
       if (s.t === "say") wayneBubble(sayText(s), true);
+      else if (s.t === "note") noteBubble(s.text, true);
       else if (s.t === "flow") flowCard(true);
       else if (s.t === "nots") notsCard(true);
       else if (s.t === "go") renderAnswered(s, true);
       else if (s.t === "q") { renderAnswered(s, true); var a = ackFor(s); if (a) wayneBubble(a, true); }
-      else if (s.t === "result") resultCard(state.answers, true);
+      else if (s.t === "result") { resultCard(state.answers, true); sendIntake(state.answers); }
     }
     log.scrollTop = log.scrollHeight;
   }
@@ -1151,6 +1194,10 @@
         var ok = await typeThen(function () { wayneBubble(txt); if (!s.noScroll) scrollToEnd(); }, txt.length, token);
         if (!ok) return;
         await sleep(220);
+      } else if (s.t === "note") {
+        noteBubble(s.text);
+        scrollToEnd();
+        await sleep(260);
       } else if (s.t === "flow") {
         await sleep(200);
         if (token !== runToken) return;
@@ -1186,6 +1233,7 @@
         }
         continue;
       } else if (s.t === "result") {
+        sendIntake(state.answers);
         await resultCard(state.answers, false);
       } else if (s.t === "end") {
         return;
