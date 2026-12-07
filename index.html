@@ -403,8 +403,34 @@
   }
   .send:active { transform: scale(0.94); }
 
+  .result-wrap { width: 100%; display: flex; flex-direction: column; gap: 10px; }
   .result { padding: 18px 16px 16px; }
-  .r-label { font-size: 15px; color: var(--muted); letter-spacing: 0.04em; }
+  .rcard {
+    background: var(--surface); border: 1px solid var(--line-strong); border-radius: 26px;
+    padding: 14px 18px 12px; box-shadow: var(--card-shadow); position: relative; overflow: hidden;
+  }
+  .rcard::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--accent); }
+  .rc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; color: var(--muted); }
+  .rc-title { font-weight: 650; color: var(--accent-text); letter-spacing: 0.02em; }
+  .rc-date { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rc-name { margin-top: 4px; font-size: 18px; font-weight: 700; line-height: 1.4; }
+  .rcard .gauge { max-width: 168px; margin-top: 2px; }
+  .rcard .g-ticks { margin-top: 0; }
+  .rcard .level { margin-top: 6px; }
+  .rcard .level h3 { font-size: 24px; }
+  .rcard .level p { font-size: 15px; margin-top: 4px; }
+  .rc-sec { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .rc-sec h4, .r-h { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; }
+  .r-h { margin-bottom: 10px; }
+  .rcard .facts { gap: 3px; }
+  .rcard .facts li { font-size: 15px; line-height: 1.5; }
+  .top3 { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+  .top3 li { display: flex; gap: 10px; align-items: center; font-size: 15.5px; font-weight: 600; opacity: 0; transition: opacity 0.4s var(--ease); }
+  .top3 li.on { opacity: 1; }
+  .top3 .box { width: 18px; height: 18px; border-radius: 6px; flex: none; border: 2px solid var(--accent-line); }
+  .rcard .todo-all { font-size: 15px; }
+  .rc-foot { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line-strong); font-size: 15px; color: var(--muted); text-align: center; letter-spacing: 0.04em; }
+  .rc-hint { margin: 0; text-align: center; font-size: 15px; color: var(--muted); }
   .gauge { display: block; width: 100%; max-width: 260px; margin: 6px auto 0; overflow: visible; }
   .gauge .arc-fill { transition: stroke-dashoffset 1.4s var(--ease); }
   .gauge .g-track { stroke: var(--track); }
@@ -418,8 +444,6 @@
   .level { text-align: center; margin-top: 12px; }
   .level h3 { margin: 0; font-size: 26px; letter-spacing: 0.02em; font-weight: 700; }
   .level p { margin: 6px auto 0; color: var(--muted); font-size: 16px; max-width: 30em; }
-  .sec { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
-  .sec h4 { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; }
   .facts { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
   .facts li { font-size: 16px; padding-left: 16px; position: relative; }
   .facts li::before { content: ""; position: absolute; left: 0; top: 0.68em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
@@ -458,12 +482,12 @@
     <div class="top-row">
       <div class="avatar" aria-hidden="true">W</div>
       <div class="who"><b>Wayne</b><span id="status">智能客服小問答</span></div>
-      <div class="progress-num" aria-live="polite"><strong id="pNow">0</strong>／<span id="pAll">13</span></div>
+      <div class="progress-num" aria-live="polite"><strong id="pNow">0</strong>／<span id="pAll">14</span></div>
       <button class="icon-btn" id="restartTop" type="button" aria-label="重新開始" title="重新開始">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
       </button>
     </div>
-    <div class="bar" role="progressbar" aria-label="進度" aria-valuemin="0" aria-valuemax="13" aria-valuenow="0" id="bar"><i id="barFill"></i></div>
+    <div class="bar" role="progressbar" aria-label="進度" aria-valuemin="0" aria-valuemax="14" aria-valuenow="0" id="bar"><i id="barFill"></i></div>
   </header>
   <main class="log" id="log" aria-live="polite"></main>
   <footer class="composer" id="composer"></footer>
@@ -473,7 +497,7 @@
 (function () {
   "use strict";
 
-  var STORE_KEY = "cs-ready.v2";
+  var STORE_KEY = "cs-ready.v3";
   var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   var ICON = {
@@ -508,9 +532,9 @@
   };
 
   var LEVELS = {
-    ready: { label: "可以開始了", line: "資料大致齊，可以直接從 AI 擬稿、你點頭開始。", pos: 2 },
-    fill: { label: "先補資料", line: "方向對了，先把下面幾樣補起來再開始會順很多。", pos: 1 },
-    flow: { label: "先整理流程", line: "先別急著上工具，先把誰回、怎麼回定下來。", pos: 0 }
+    ready: { label: "可以起跑了", line: "資料大致齊了，可以從 AI 擬稿、你點頭開始。", pos: 2 },
+    fill: { label: "快到起跑線", line: "方向對了，把下面幾樣補起來就能開始。", pos: 1 },
+    flow: { label: "暖身中", line: "先把誰回、怎麼回定下來。暖身好了，再上工具會順很多。", pos: 0 }
   };
 
   function assetsOf(answers) {
@@ -557,7 +581,7 @@
     var assets = assetsOf(answers);
     var missing = missingAssets(answers);
     var name = cleanText(answers.name, 20);
-    var story = cleanText(answers.q7, 120);
+    var story = cleanText(answers.q7, 100);
     var lines = [
       "【智能客服小問答】",
       "稱呼：" + (name || "未填"),
@@ -573,6 +597,8 @@
     lines.push("手上有的資料：" + (assets.length ? assets.join("、") : ASSET_NONE));
     lines.push("要本人點頭：" + join(answers.q9));
     lines.push("希望 AI 做到：" + (answers.q10 || "未填"));
+    var why = cleanText(answers.why, 80);
+    if (why) lines.push("想了解的原因：" + why);
     lines.push("準備度：" + level.label);
     lines.push("還缺：" + (missing.length ? missing.join("、") : "都有了"));
     return lines.join("\n");
@@ -619,19 +645,21 @@
     q5: { type: "multi", text: "客人最常問的是哪幾種？", hint: "最多選三個", max: 3, options: ["價格與報價", "營業時間與地點", "預約與改期", "進度與什麼時候好", "售後與問題處理", "產品或服務怎麼選", "其他"] },
     q6: { type: "multi", text: "哪些情況最常漏掉或回太慢？", hint: "可以複選", exclusive: "其實沒什麼漏掉", options: ["下班後與假日的訊息", "忙的時候一次來很多", "要查資料才能回的問題", "同一個客人問很多次", "其實沒什麼漏掉"],
       ack: function (v) { return v.indexOf("其實沒什麼漏掉") !== -1 ? "那很不錯。" : "這很常見。"; } },
-    q7: { type: "text", text: "有沒有哪一次回訊息出過狀況？一兩句就好。", placeholder: "例如：週末訊息隔天才看到", max: 120, skippable: true,
+    q7: { type: "text", text: "有沒有哪一次回訊息出過狀況？一兩句就好。", placeholder: "例如：週末訊息隔天才看到", max: 100, skippable: true,
       ack: function (v) { return v ? "謝謝你說，這種經驗很有參考價值。" : null; } },
     q8: { type: "multi", text: "下面這些，你手上現在有哪些？（有寫下來的才算）", hint: "可以複選", exclusive: ASSET_NONE, options: ASSET_ITEMS.concat([ASSET_NONE]),
       ack: function (v) { return v.indexOf(ASSET_NONE) !== -1 ? "沒關係，大部分人都是從這裡開始。" : (v.length >= 4 ? "底子不錯。" : null); } },
     q9: { type: "multi", text: "哪些事一定要你本人點頭才能回？", hint: "可以複選", exclusive: "都可以先回", options: ["價格與折扣", "客訴與退款", "約時間", "超出平常服務範圍的要求", "都可以先回"] },
     q10: { type: "single", text: "你希望 AI 做到哪一步？", options: ["只幫我擬稿，我自己送", "簡單的自動回，其他我來", "全部自動回"] },
+    why: { type: "text", text: "最後一題：是什麼讓你最近想了解這個？", placeholder: "一兩句就好", max: 80, skippable: true,
+      ack: function (v) { return cleanText(v, 80) ? "了解，謝謝你說。" : null; } },
     name: { type: "text", text: "怎麼稱呼你？", placeholder: "你的稱呼", max: 20, skippable: true,
       ack: function (v) { var n = cleanText(v, 20); return n ? n + "你好。" : null; } },
     time: { type: "single", text: "現在回客人訊息，一天大概花你多少時間？", options: ["不到 30 分鐘", "30 分鐘到 1 小時", "1 到 2 小時", "2 小時以上"],
       ack: function (v) { return (v === "1 到 2 小時" || v === "2 小時以上") ? "一個月下來是不少時間。" : null; } },
     spend: { type: "single", text: "現在有沒有為了回訊息花錢？", options: ["沒有，都自己來", "有請人幫忙回", "有付費用工具或系統", "兩種都有"] }
   };
-  var Q_IDS = ["name", "q1", "q2", "q3", "time", "spend", "q4", "q5", "q6", "q7", "q8", "q9", "q10"];
+  var Q_IDS = ["name", "q1", "q2", "q3", "time", "spend", "q4", "q5", "q6", "q7", "q8", "q9", "q10", "why"];
 
   var STEPS = [
     { t: "say", text: "嗨，我是 Wayne。" },
@@ -801,14 +829,29 @@
       "</svg>";
   }
 
+  var COUNT_WORD = { 1: "這件事", 2: "這兩件事", 3: "這三件事" };
+
+  function todayText() {
+    var d = new Date();
+    return d.getFullYear() + " 年 " + (d.getMonth() + 1) + " 月 " + d.getDate() + " 日";
+  }
+
   function resultCard(answers, instant) {
     var key = computeReadiness(answers);
     var level = LEVELS[key];
     var missing = missingAssets(answers);
-    var card = el("div", "card card-glow result");
-    var ticks = ["先整理流程", "先補資料", "可以開始了"].map(function (t, i) {
-      return '<span class="' + (i === level.pos ? "on" : "") + '">' + t + "</span>";
+    var name = nameOf(answers);
+    var wrap = el("div", "result-wrap");
+    var ticks = ["flow", "fill", "ready"].map(function (k, i) {
+      return '<span class="' + (i === level.pos ? "on" : "") + '">' + LEVELS[k].label + "</span>";
     }).join("");
+
+    var top = missing.slice(0, 3);
+    var topHtml = top.length
+      ? "<h4>先做" + COUNT_WORD[top.length] + '</h4><ul class="top3">' + top.map(function (m) {
+          return '<li><div class="box" aria-hidden="true"></div><span>' + esc(m) + "</span></li>";
+        }).join("") + "</ul>"
+      : '<h4>下一步</h4><p class="todo-all">資料你都有了，接下來是把它整理成 AI 讀得懂的樣子。</p>';
 
     var TODO_VISIBLE = 3;
     var todoHtml = missing.length
@@ -823,26 +866,34 @@
       ? "建議還是從 AI 擬稿、你點頭開始。先看它寫得對不對，再一類一類放手。"
       : "你選的起點很實際，從這裡開始就對了。";
 
-    card.innerHTML =
-      '<div class="r-label">你的準備度</div>' +
-      gaugeSvg() +
-      '<div class="g-ticks">' + ticks + "</div>" +
-      '<div class="level r-fade"><h3>' + level.label + "</h3><p>" + level.line + "</p></div>" +
-      '<div class="sec r-fade"><h4>你的狀況</h4><ul class="facts">' + situationLines(answers).map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul></div>" +
-      '<div class="sec r-fade"><h4>你的準備清單</h4>' + todoHtml + "</div>" +
-      '<div class="note r-fade">' + ICON.bulb + "<div>" + reminder + "</div></div>" +
-      '<div class="actions r-fade">' +
-        '<a class="primary" id="shareBtn" target="_blank" rel="noopener" href="' + esc(shareUrl(answers)) + '">' + ICON.share + "把結果傳給 Wayne</a>" +
-        '<button class="ghost" id="copyBtn" type="button">' + ICON.copy + '<span>複製結果文字</span></button>' +
-        '<div class="center"><button class="link" id="redoBtn" type="button">重新填一次</button></div>' +
-        '<div id="copyFallback"></div>' +
+    wrap.innerHTML =
+      '<section class="rcard" id="resultCard" aria-label="結果小卡">' +
+        '<div class="rc-head"><span class="rc-title">智能客服小問答</span><span class="rc-date">' + todayText() + "</span></div>" +
+        (name ? '<div class="rc-name">' + esc(name) + "的結果</div>" : "") +
+        gaugeSvg() +
+        '<div class="g-ticks">' + ticks + "</div>" +
+        '<div class="level r-fade"><h3>' + level.label + "</h3><p>" + level.line + "</p></div>" +
+        '<div class="rc-sec r-fade"><h4>你的狀況</h4><ul class="facts">' + situationLines(answers).map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul></div>" +
+        '<div class="rc-sec r-fade">' + topHtml + "</div>" +
+        '<div class="rc-foot r-fade">Wayne 的智能客服小問答</div>' +
+      "</section>" +
+      '<p class="rc-hint r-fade">可以截圖留著，或給一起工作的人看</p>' +
+      '<div class="card result">' +
+        '<div class="r-fade"><h4 class="r-h">你的準備清單</h4>' + todoHtml + "</div>" +
+        '<div class="note r-fade">' + ICON.bulb + "<div>" + reminder + "</div></div>" +
+        '<div class="actions r-fade">' +
+          '<a class="primary" id="shareBtn" target="_blank" rel="noopener" href="' + esc(shareUrl(answers)) + '">' + ICON.share + "把結果傳給 Wayne</a>" +
+          '<button class="ghost" id="copyBtn" type="button">' + ICON.copy + '<span>複製結果文字</span></button>' +
+          '<div class="center"><button class="link" id="redoBtn" type="button">重新填一次</button></div>' +
+          '<div id="copyFallback"></div>' +
+        "</div>" +
       "</div>";
 
-    card.querySelector("#copyBtn").addEventListener("click", function () { copySummary(answers, card); });
-    card.querySelector("#redoBtn").addEventListener("click", restart);
-    var moreBtn = card.querySelector("#moreBtn");
+    wrap.querySelector("#copyBtn").addEventListener("click", function () { copySummary(answers, wrap); });
+    wrap.querySelector("#redoBtn").addEventListener("click", restart);
+    var moreBtn = wrap.querySelector("#moreBtn");
     if (moreBtn) moreBtn.addEventListener("click", async function () {
-      var extras = card.querySelectorAll(".todo li.extra");
+      var extras = wrap.querySelectorAll(".todo li.extra");
       moreBtn.remove();
       extras.forEach(function (li) { li.hidden = false; });
       for (var j = 0; j < extras.length; j++) {
@@ -851,22 +902,22 @@
       }
     });
 
-    var row = addRow("w", card, instant);
-    var arc = card.querySelector(".arc-fill");
-    var needle = card.querySelector(".needle");
-    var fades = card.querySelectorAll(".r-fade");
-    var todos = card.querySelectorAll(".todo li:not(.extra)");
+    var row = addRow("w", wrap, instant);
+    var arc = wrap.querySelector(".arc-fill");
+    var needle = wrap.querySelector(".needle");
+    var fades = wrap.querySelectorAll(".r-fade");
     var angle = [-58, 0, 58][level.pos];
     var frac = [0.18, 0.5, 0.82][level.pos];
     function finalState() {
       arc.style.strokeDashoffset = (parseFloat(arc.getAttribute("data-len")) * (1 - frac)).toFixed(1);
       needle.style.transform = "rotate(" + angle + "deg)";
     }
+    function visibleTodos(scope) { return scope.querySelectorAll(".todo li:not(.extra), .top3 li"); }
     if (instant) {
       row.classList.add("instant");
       finalState();
       fades.forEach(function (f) { f.classList.add("on"); });
-      todos.forEach(function (t) { t.classList.add("on"); });
+      visibleTodos(wrap).forEach(function (t) { t.classList.add("on"); });
       return Promise.resolve();
     }
     return (async function () {
@@ -874,16 +925,12 @@
       await sleep(250);
       finalState();
       await sleep(900);
-      fades[0].classList.add("on");
-      await sleep(300);
-      fades[1].classList.add("on");
-      await sleep(300);
-      fades[2].classList.add("on");
-      for (var i = 0; i < todos.length; i++) { await sleep(260); todos[i].classList.add("on"); }
-      await sleep(250);
-      fades[3].classList.add("on");
-      await sleep(200);
-      fades[4].classList.add("on");
+      for (var i = 0; i < fades.length; i++) {
+        fades[i].classList.add("on");
+        var items = visibleTodos(fades[i]);
+        for (var j = 0; j < items.length; j++) { await sleep(200); items[j].classList.add("on"); }
+        await sleep(240);
+      }
       stickyBottom = false;
     })();
   }
