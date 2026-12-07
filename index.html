@@ -580,7 +580,7 @@
     var level = LEVELS[computeReadiness(answers)];
     var assets = assetsOf(answers);
     var missing = missingAssets(answers);
-    var name = cleanText(answers.name, 20);
+    var name = nameOf(answers);
     var story = cleanText(answers.q7, 100);
     var lines = [
       "【智能客服小問答】",
@@ -617,7 +617,8 @@
 
   function spaced(x) { return /^\d/.test(x || "") ? " " + x : (x || ""); }
 
-  function nameOf(answers) { return cleanText(answers && answers.name, 20); }
+  var NAME_MAX = 10;
+  function nameOf(answers) { return cleanText(answers && answers.name, NAME_MAX); }
 
   var WHO_SHORT = {
     "我自己": "自己回訊息",
@@ -653,8 +654,8 @@
     q10: { type: "single", text: "你希望 AI 做到哪一步？", options: ["只幫我擬稿，我自己送", "簡單的自動回，其他我來", "全部自動回"] },
     why: { type: "text", text: "最後一題：是什麼讓你最近想了解這個？", placeholder: "一兩句就好", max: 80, skippable: true,
       ack: function (v) { return cleanText(v, 80) ? "了解，謝謝你說。" : null; } },
-    name: { type: "text", text: "怎麼稱呼你？", placeholder: "你的稱呼", max: 20, skippable: true,
-      ack: function (v) { var n = cleanText(v, 20); return n ? n + "你好。" : null; } },
+    name: { type: "text", text: "怎麼稱呼你？", placeholder: "你的稱呼", max: NAME_MAX, skippable: true,
+      ack: function (v) { var n = cleanText(v, NAME_MAX); return n ? n + "你好。" : null; } },
     time: { type: "single", text: "現在回客人訊息，一天大概花你多少時間？", options: ["不到 30 分鐘", "30 分鐘到 1 小時", "1 到 2 小時", "2 小時以上"],
       ack: function (v) { return (v === "1 到 2 小時" || v === "2 小時以上") ? "一個月下來是不少時間。" : null; } },
     spend: { type: "single", text: "現在有沒有為了回訊息花錢？", options: ["沒有，都自己來", "有請人幫忙回", "有付費用工具或系統", "兩種都有"] }
@@ -836,6 +837,11 @@
     return d.getFullYear() + " 年 " + (d.getMonth() + 1) + " 月 " + d.getDate() + " 日";
   }
 
+  function resultDate() {
+    if (!state.resultDate) { state.resultDate = todayText(); save(); }
+    return state.resultDate;
+  }
+
   function resultCard(answers, instant) {
     var key = computeReadiness(answers);
     var level = LEVELS[key];
@@ -868,7 +874,7 @@
 
     wrap.innerHTML =
       '<section class="rcard" id="resultCard" aria-label="結果小卡">' +
-        '<div class="rc-head"><span class="rc-title">智能客服小問答</span><span class="rc-date">' + todayText() + "</span></div>" +
+        '<div class="rc-head"><span class="rc-title">智能客服小問答</span><span class="rc-date">' + esc(resultDate()) + "</span></div>" +
         (name ? '<div class="rc-name">' + esc(name) + "的結果</div>" : "") +
         gaugeSvg() +
         '<div class="g-ticks">' + ticks + "</div>" +
@@ -879,7 +885,7 @@
       "</section>" +
       '<p class="rc-hint r-fade">可以截圖留著，或給一起工作的人看</p>' +
       '<div class="card result">' +
-        '<div class="r-fade"><h4 class="r-h">你的準備清單</h4>' + todoHtml + "</div>" +
+        '<div class="r-fade"><h4 class="r-h">每一項怎麼做</h4>' + todoHtml + "</div>" +
         '<div class="note r-fade">' + ICON.bulb + "<div>" + reminder + "</div></div>" +
         '<div class="actions r-fade">' +
           '<a class="primary" id="shareBtn" target="_blank" rel="noopener" href="' + esc(shareUrl(answers)) + '">' + ICON.share + "把結果傳給 Wayne</a>" +
@@ -969,6 +975,7 @@
     var q = QUESTIONS[id];
     if (q.type === "multi") return { text: v.join("、"), skip: false };
     if (v === null || v === "") return { text: "跳過", skip: true };
+    if (id === "name") return { text: nameOf({ name: v }) || "跳過", skip: !nameOf({ name: v }) };
     if (id === "q1" && String(v).indexOf("other:") === 0) return { text: "其他：" + v.slice(6), skip: false };
     return { text: String(v), skip: false };
   }
