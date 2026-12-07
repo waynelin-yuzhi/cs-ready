@@ -136,7 +136,7 @@
   var cache = { items: [] };
   var flash = "";
   var NOTIFY_ISSUE = { pending: 1, sending: 1, failed: 1, no_target: 1 };
-  var ISSUE_LABEL = { salt_missing: "沒設來源雜湊的鹽（寫入口會拒收）", owner_list_missing: "沒設老闆名單（通知沒有對象）", tenant_not_set: "沒設通知用的租戶", tenant_not_found: "找不到通知用的租戶", tenant_query_failed: "查租戶失敗", ai_model_missing: "沒設 AI 模型", ai_key_missing: "沒設 AI 金鑰", health_check_failed: "健康檢查失敗" };
+  var ISSUE_LABEL = { salt_missing: "沒設來源雜湊的鹽（寫入口會拒收）", owner_list_missing: "沒設老闆名單（通知沒有對象）", tenant_not_set: "沒設通知用的租戶", tenant_not_found: "找不到通知用的租戶", tenant_query_failed: "查租戶失敗", ai_model_missing: "沒設 AI 模型", ai_key_missing: "沒設 AI 金鑰", health_check_failed: "健康檢查失敗", retry_query_failed: "通知補送這次沒跑成功" };
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function show(id) { ["gate", "denied", "listView", "detailView"].forEach(function (k) { $(k).hidden = k !== id; }); $("back").hidden = id !== "detailView"; $("leave").hidden = id === "gate"; if (id === "gate" || id === "denied") $("warn").hidden = true; }
